@@ -34,9 +34,28 @@ class StopAlertReceiver : BroadcastReceiver() {
     }
 }
 
-/** Backup trigger: wakes the service at the exact deadline even if its timer loop was delayed. */
+/** Alarm trigger: wakes the service at the exact deadline even if the phone froze it in the background. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (ServiceState.running.value) runCatching { MonitorService.poke(context) }
+        val monitoring = context.getSharedPreferences(MonitorService.PREFS, Context.MODE_PRIVATE)
+            .getBoolean("monitoring", false)
+        if (!monitoring) return
+        try {
+            MonitorService.poke(context)
+        } catch (e: Exception) {
+            // Last resort: at least show the reminder notification.
+            Notifier.reminder(context, MonitorService.MESSAGES.random())
+        }
+    }
+}
+
+/** Safety net: restarts the monitoring service if the phone killed it while monitoring was ON. */
+class WatchdogReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val monitoring = context.getSharedPreferences(MonitorService.PREFS, Context.MODE_PRIVATE)
+            .getBoolean("monitoring", false)
+        if (!monitoring) return
+        if (!ServiceState.running.value) runCatching { MonitorService.start(context) }
+        MonitorService.scheduleWatchdog(context)
     }
 }

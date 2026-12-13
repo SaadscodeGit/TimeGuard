@@ -134,6 +134,7 @@ fun HomeScreen(
             }
         }
         TgText("All data stays on your device.", 12, color = TgLight)
+        TgText("Version 1.3", 11, color = TgLight)
     }
 }
 
@@ -261,6 +262,9 @@ fun SettingsScreen(initial: TgSettings, onSave: (TgSettings) -> Unit, onBack: ()
                 runCatching {
                     ctx.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
+            }
+            TgButton("AUTOSTART / BACKGROUND SETTINGS", fill = TgGray, outlined = true) {
+                OemSettings.open(ctx)
             }
             TgButton("TEST REMINDER", fill = TgGray, outlined = true) {
                 Notifier.reminder(ctx, "Stop scrolling. Your time is valuable. Do something productive!")
