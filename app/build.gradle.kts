@@ -10,15 +10,22 @@ android {
         applicationId = "com.timeguard.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+    signingConfigs {
+        create("tg") {
+            storeFile = file("timeguard.jks")
+            storePassword = "timeguard123"
+            keyAlias = "timeguard"
+            keyPassword = "timeguard123"
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Debug-key signing so the release APK is installable right away.
-            // Replace with your own keystore before publishing to Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Fixed keystore so every new build installs as an update over the previous one.
+            signingConfig = signingConfigs.getByName("tg")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

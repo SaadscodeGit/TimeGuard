@@ -33,3 +33,10 @@ class StopAlertReceiver : BroadcastReceiver() {
         NotificationManagerCompat.from(context).cancel(Notifier.ID_ALERT)
     }
 }
+
+/** Backup trigger: wakes the service at the exact deadline even if its timer loop was delayed. */
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (ServiceState.running.value) runCatching { MonitorService.poke(context) }
+    }
+}

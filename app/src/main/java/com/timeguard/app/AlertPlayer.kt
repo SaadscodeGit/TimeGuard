@@ -53,7 +53,14 @@ object AlertPlayer {
     private fun vibrate(c: Context, level: Int, repeat: Boolean) {
         runCatching {
             val v = vibrator(c)
-            if (v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(pattern(level), if (repeat) 0 else -1))
+            if (v.hasVibrator()) {
+                // USAGE_ALARM: Android ignores vibration from background apps unless it is alarm-type.
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                @Suppress("DEPRECATION")
+                v.vibrate(VibrationEffect.createWaveform(pattern(level), if (repeat) 0 else -1), attrs)
+            }
         }
     }
 

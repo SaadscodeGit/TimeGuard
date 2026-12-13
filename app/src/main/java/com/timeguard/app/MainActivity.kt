@@ -1,10 +1,14 @@
 package com.timeguard.app
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AColor
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -56,11 +60,22 @@ fun TimeGuardApp() {
         MonitorService.start(ctx)
     }
 
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { doStart() }
+    val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { doStart() }
+    fun proceed() {
+        val pm = ctx.getSystemService(PowerManager::class.java)
+        val prefs = ctx.getSharedPreferences("tg_prefs", Context.MODE_PRIVATE)
+        if (!pm.isIgnoringBatteryOptimizations(ctx.packageName) && !prefs.getBoolean("asked_battery", false)) {
+            prefs.edit().putBoolean("asked_battery", true).apply()
+            batteryLauncher.launch(
+                Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
+            )
+        } else doStart()
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { proceed() }
     fun requestAndStart() {
         val needs = Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needs) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else doStart()
+        if (needs) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else proceed()
     }
 
     BackHandler(enabled = screen == "settings") { screen = "home" }
